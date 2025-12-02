@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Inventario de Productos</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="css/recipes.css">
+</head>
+<body class="recipes-bg">
+  <div class="container py-5">
+    <div class="card p-4 shadow-sm">
+      
+      <!-- Vista de Bienvenida (después del registro) -->
+      <div id="vistaBienvenida" style="display: none;">
+        <h2 class="text-success text-center mb-4">¡Bienvenido al Inventario de Productos!</h2>
+        <p id="detalleUserBienvenida" class="text-muted text-center mb-4"></p>
+        <div class="alert alert-info" role="alert">
+          <strong>Tu cuenta ha sido creada exitosamente.</strong> Ahora puedes comenzar a gestionar tu inventario de productos.
+        </div>
+        <div class="text-center">
+          <button class="btn btn-primary btn-lg" onclick="irAlInventario()">Ir al Inventario</button>
+          <a href="index_recetas.html" class="btn btn-outline-secondary btn-lg ms-2" id="btnCerrarBienvenida">Cerrar Sesión</a>
+        </div>
+      </div>
+      
+      <!-- Vista de Inventario (después de iniciar sesión) -->
+      <div id="vistaInventario" style="display: none;">
+        <h2 id="bienvenida" class="text-success text-center mb-4">Inventario de Productos</h2>
+        <p id="detalleUser" class="text-muted text-center mb-4"></p>
+        
+        <div class="row mb-4">
+          <div class="col-md-8">
+            <h4>Agregar / Editar Producto</h4>
+            <form id="formProducto" novalidate>
+              <div class="mb-3">
+                <label for="nombreProducto" class="form-label">Nombre del Producto*</label>
+                <input type="text" id="nombreProducto" class="form-control" placeholder="Nombre del producto" required>
+                <div class="invalid-feedback">Ingresa el nombre del producto.</div>
+              </div>
+              
+              <div class="mb-3">
+                <label for="descripcion" class="form-label">Descripción</label>
+                <textarea id="descripcion" class="form-control" rows="3" placeholder="Descripción del producto"></textarea>
+              </div>
+              
+              <div class="row">
+                <div class="col-md-6">
+                  <label for="precio" class="form-label">Precio*</label>
+                  <div class="input-group mb-3">
+                    <span class="input-group-text">$</span>
+                    <input type="number" id="precio" class="form-control" placeholder="0.00" step="0.01" required>
+                  </div>
+                  <div class="invalid-feedback">Ingresa un precio válido.</div>
+                </div>
+                <div class="col-md-6">
+                  <label for="cantidad" class="form-label">Cantidad en Stock*</label>
+                  <input type="number" id="cantidad" class="form-control" placeholder="0" required>
+                  <div class="invalid-feedback">Ingresa la cantidad en stock.</div>
+                </div>
+              </div>
+              
+              <div class="mb-3">
+                <label for="categoria" class="form-label">Categoría*</label>
+                <select id="categoria" class="form-select" required>
+                  <option value="">-- Selecciona una categoría --</option>
+                  <option value="Electrónica">Electrónica</option>
+                  <option value="Alimentos">Alimentos</option>
+                  <option value="Ropa">Ropa</option>
+                  <option value="Herramientas">Herramientas</option>
+                  <option value="Otro">Otro</option>
+                </select>
+                <div class="invalid-feedback">Selecciona una categoría.</div>
+              </div>
+              
+              <div class="mb-3">
+                <label for="proveedor" class="form-label">Proveedor*</label>
+                <input type="text" id="proveedor" class="form-control" placeholder="Nombre del proveedor" required>
+                <div class="invalid-feedback">Ingresa el nombre del proveedor.</div>
+              </div>
+              
+              <div class="d-flex gap-2">
+                <button type="button" class="btn btn-secondary" onclick="limpiarFormulario()">Limpiar</button>
+                <button type="submit" class="btn btn-primary">Guardar Producto</button>
+              </div>
+            </form>
+          </div>
+        </div>
+        
+        <div class="mt-5">
+          <h4>Productos Registrados</h4>
+          <div class="table-responsive">
+            <table class="table table-striped table-hover">
+              <thead class="table-primary">
+                <tr>
+                  <th>Nombre</th>
+                  <th>Categoría</th>
+                  <th>Precio</th>
+                  <th>Stock</th>
+                  <th>Proveedor</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="tablaProductos">
+                <tr><td colspan="6" class="text-center">No hay productos registrados</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        
+        <div class="mt-4">
+          <a href="index_recetas.html" class="btn btn-outline-secondary" id="btnCerrar">Cerrar sesión</a>
+        </div>
+      </div>
+      
+    </div>
+  </div>
+
+  <script src="jss/App_recetas.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+  
+  <script>
+    // Mostrar datos del usuario y cargar productos
+    const correo = localStorage.getItem('inventario_usuarioActual');
+    const esRegistroNuevo = localStorage.getItem('inventario_registroNuevo');
+    
+    if (!correo) {
+      window.location.href = 'index_recetas.html';
+    } else {
+      const datos = localStorage.getItem('inventario_usuario_' + correo);
+      if (datos) {
+        const usuario = JSON.parse(datos);
+        
+        if (esRegistroNuevo === 'true') {
+          // Vista de bienvenida después del registro
+          mostrarVistaBienvenida(usuario);
+          localStorage.removeItem('inventario_registroNuevo');
+        } else {
+          // Vista de inventario después de iniciar sesión
+          mostrarVistaInventario(usuario);
+        }
+      }
+    }
+    
+    function mostrarVistaBienvenida(usuario) {
+      document.getElementById('vistaBienvenida').style.display = 'block';
+      document.getElementById('vistaInventario').style.display = 'none';
+      document.getElementById('detalleUserBienvenida').textContent = 'Nombre: ' + usuario.nombres + ' | Empresa: ' + usuario.apellidos;
+      
+      document.getElementById('btnCerrarBienvenida').addEventListener('click', function(e) {
+        localStorage.removeItem('inventario_usuarioActual');
+      });
+    }
+    
+    function mostrarVistaInventario(usuario) {
+      document.getElementById('vistaBienvenida').style.display = 'none';
+      document.getElementById('vistaInventario').style.display = 'block';
+      document.getElementById('bienvenida').textContent = 'Inventario de Productos - ' + usuario.nombres;
+      document.getElementById('detalleUser').textContent = 'Empresa: ' + usuario.apellidos + ' | Correo: ' + usuario.correo;
+      cargarProductos();
+      
+      document.getElementById('btnCerrar').addEventListener('click', function(e) {
+        localStorage.removeItem('inventario_usuarioActual');
+      });
+    }
+    
+    function irAlInventario() {
+      document.getElementById('vistaBienvenida').style.display = 'none';
+      document.getElementById('vistaInventario').style.display = 'block';
+      const correo = localStorage.getItem('inventario_usuarioActual');
+      const datos = localStorage.getItem('inventario_usuario_' + correo);
+      const usuario = JSON.parse(datos);
+      mostrarVistaInventario(usuario);
+    }
+    
+    document.getElementById('formProducto').addEventListener('submit', function(e) {
+      e.preventDefault();
+      guardarProducto();
+    });
+    
+    function cargarProductos() {
+      const correo = localStorage.getItem('inventario_usuarioActual');
+      const productos = JSON.parse(localStorage.getItem('inventario_productos_' + correo) || '[]');
+      const tabla = document.getElementById('tablaProductos');
+      
+      if (productos.length === 0) {
+        tabla.innerHTML = '<tr><td colspan="6" class="text-center">No hay productos registrados</td></tr>';
+        return;
+      }
+      
+      tabla.innerHTML = productos.map((p, idx) => `
+        <tr>
+          <td>${p.nombre}</td>
+          <td>${p.categoria}</td>
+          <td>$${parseFloat(p.precio).toFixed(2)}</td>
+          <td>${p.cantidad}</td>
+          <td>${p.proveedor}</td>
+          <td>
+            <button class="btn btn-sm btn-warning" onclick="editarProducto(${idx})">Editar</button>
+            <button class="btn btn-sm btn-danger" onclick="eliminarProducto(${idx})">Eliminar</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+    
+    function guardarProducto() {
+      const correo = localStorage.getItem('inventario_usuarioActual');
+      const form = document.getElementById('formProducto');
+      
+      // Validar campos obligatorios
+      if (!form.checkValidity()) {
+        form.classList.add('was-validated');
+        return;
+      }
+      
+      const producto = {
+        nombre: document.getElementById('nombreProducto').value,
+        descripcion: document.getElementById('descripcion').value,
+        precio: document.getElementById('precio').value,
+        cantidad: document.getElementById('cantidad').value,
+        categoria: document.getElementById('categoria').value,
+        proveedor: document.getElementById('proveedor').value
+      };
+      
+      const productos = JSON.parse(localStorage.getItem('inventario_productos_' + correo) || '[]');
+      productos.push(producto);
+      localStorage.setItem('inventario_productos_' + correo, JSON.stringify(productos));
+      
+      limpiarFormulario();
+      cargarProductos();
+      alert('Producto guardado exitosamente.');
+    }
+    
+    function limpiarFormulario() {
+      document.getElementById('formProducto').reset();
+      document.getElementById('formProducto').classList.remove('was-validated');
+    }
+    
+    function eliminarProducto(idx) {
+      if (!confirm('¿Estás seguro de que deseas eliminar este producto?')) return;
+      
+      const correo = localStorage.getItem('inventario_usuarioActual');
+      const productos = JSON.parse(localStorage.getItem('inventario_productos_' + correo) || '[]');
+      productos.splice(idx, 1);
+      localStorage.setItem('inventario_productos_' + correo, JSON.stringify(productos));
+      
+      cargarProductos();
+      alert('Producto eliminado.');
+    }
+    
+    function editarProducto(idx) {
+      const correo = localStorage.getItem('inventario_usuarioActual');
+      const productos = JSON.parse(localStorage.getItem('inventario_productos_' + correo) || '[]');
+      const p = productos[idx];
+      
+      document.getElementById('nombreProducto').value = p.nombre;
+      document.getElementById('descripcion').value = p.descripcion;
+      document.getElementById('precio').value = p.precio;
+      document.getElementById('cantidad').value = p.cantidad;
+      document.getElementById('categoria').value = p.categoria;
+      document.getElementById('proveedor').value = p.proveedor;
+      
+      // Al guardar, reemplazará el producto anterior
+      document.getElementById('formProducto').onsubmit = function(e) {
+        e.preventDefault();
+        productos[idx] = {
+          nombre: document.getElementById('nombreProducto').value,
+          descripcion: document.getElementById('descripcion').value,
+          precio: document.getElementById('precio').value,
+          cantidad: document.getElementById('cantidad').value,
+          categoria: document.getElementById('categoria').value,
+          proveedor: document.getElementById('proveedor').value
+        };
+        localStorage.setItem('inventario_productos_' + correo, JSON.stringify(productos));
+        limpiarFormulario();
+        cargarProductos();
+        // Restaurar comportamiento normal
+        document.getElementById('formProducto').onsubmit = function(e) {
+          e.preventDefault();
+          guardarProducto();
+        };
+        alert('Producto actualizado exitosamente.');
+      };
+    }
+  </script>
+</body>
+</html>

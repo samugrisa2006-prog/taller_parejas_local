@@ -1,0 +1,19 @@
+.recipes-bg {
+  background: linear-gradient(120deg, #fffaf0 0%, #f0fff4 100%);
+  min-height: 100vh;
+}
+.recipe-card {
+  width: 360px;
+  border-radius: 12px;
+}
+.recipe-card h2 {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+.recipe-hero {
+  text-align: center;
+}
+
+/* Small responsive adjustments */
+@media (max-width: 480px) {
+  .recipe-card { width: 92%; }
+}
